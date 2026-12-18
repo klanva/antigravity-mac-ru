@@ -1,0 +1,46 @@
+Antigravity macOS Patch (unofficial fork)
+=========================================
+
+Copyright (C) 2026  sklpxxc-lgtm
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+---
+
+本仓库包含的第三方代码及归属
+------------------------------
+
+1) AvenCores/open-antigravity-patcher
+   https://github.com/trustybird/AvenCores-open-antigravity-patcher
+   许可证: GPL-3.0
+   说明: 本项目的补丁逻辑（4 个补丁的特征码、main.js/extension.js 正则、
+         优先级判断等）来自该项目。源码原样收录在 vendor/ 目录，
+         对应上游 commit b59258f（2026-09-25，版本 v1.3.8）。
+
+2) QNIX-Dev/eligibility-antigravity-patcher
+   https://github.com/QNIX-Dev/eligibility-antigravity-patcher
+   许可证: MIT（License 见 vendor/THIRD_PARTY_LICENSES/QNIX-LICENSE）
+   说明: 本项目内置了其 gopclntab 函数级扫描逻辑（vendor/qnix_manager.py），
+         用于 Antigravity 2.40+ 的版本适配；并保留了原 MIT 版权声明。
+
+3) pypa/packaging
+   https://github.com/pypa/packaging
+   许可证: Apache-2.0 OR BSD-2-Clause
+   说明: 仅作为 vendor/packaging 内置依赖，许可证文本见
+         vendor/THIRD_PARTY_LICENSES/。
+
+本项目与 Google LLC、AvenCores 均无隶属关系，未获其背书。
+"Antigravity"、"Google" 是其各自所有者的商标，仅用于说明用途。
+
+本项目的修改内容见 UPSTREAM.md。
