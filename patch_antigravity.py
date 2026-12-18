@@ -9,6 +9,7 @@ def ru(status):
             'partial':'патч применён частично', 'unsupported':'сборка не распознана или проверка завершилась ошибкой',
             'absent':'отсутствует', 'n/a':'не требуется'}.get(status,status)
 
+import diagnostic as log
 import os
 import plistlib
 import re
@@ -179,6 +180,10 @@ def atomic_write(path, data):
 
 def sign_binary(path):
     rc, out = run(["/usr/bin/codesign", "--force", "--sign", "-", path], timeout=180)
+    log.event("Подпись файла • код %d" % rc)
+    if rc:
+        print(out)
+        raise RuntimeError("Ошибка подписи файла. Операция прервана.")
     print("  Подпись, код %d %s" % (rc, out))
 
 
@@ -214,6 +219,10 @@ def sign_bundle(app):
         os.remove(ent)
     except OSError:
         pass
+    log.event("Подпись приложения • код %d" % rc)
+    if rc:
+        print(out)
+        raise RuntimeError("Ошибка подписи приложения. Операция прервана.")
     print("  Повторная подпись, код %d %s" % (rc, out))
 
 
@@ -414,15 +423,17 @@ def patch_manager(launch=True):
         print("✗ Не найдено приложение Antigravity.app")
         return 1
     print("  Файл", path)
+    log.summary(app, _ver(app_version(app)), path)
     ver = app_version(app)
     data = read_bytes(path)
     try:
         st, off, fix, label = _manager_gate_state(path)
     except Exception as e:
-        print("✗", e)
+        log.failure(e)
         return 2
     need_rename = _rename_needed(ver, data)
     rstate = _rename_state(data) if need_rename else "n/a"
+    log.event("Состояние до операции • "+ru(st))
     print("  Состояние", ru(st), "| проверка", label)
     print("  Версия", _ver(ver), "| переименование", ru(rstate))
     if st == "patched" and (not need_rename or _rename_ok(rstate)):
@@ -430,6 +441,7 @@ def patch_manager(launch=True):
         return 0
     quit_app("Antigravity")
     backup(path, ".agybak")
+    log.event("Этап резервного копирования завершён.")
     b = bytearray(data)
     if st == "unpatched":
         b[off:off + len(fix)] = fix
@@ -446,7 +458,7 @@ def patch_manager(launch=True):
     except Exception as e:
         print("  Проверка ✗", e)
         ok = False
-    print("  Проверка", "✓" if ok else "✗")
+    log.event("Проверка файла • " + ("пройдена" if ok else "не пройдена"))
     if ok and launch:
         launch_app(app)
     return 0 if ok else 1
@@ -538,6 +550,7 @@ def patch_agy():
         print("Патч уже применён. Пропускаю.")
         return 0
     backup(path, ".agybak")
+    log.event("Этап резервного копирования завершён.")
     b = bytearray(data)
     for off, fix in writes:
         b[off:off + len(fix)] = fix
@@ -634,19 +647,9 @@ def restore_vscode():
 # --------------------------------------------------------------------------
 def quit_app(name):
     rc, _ = run(["/usr/bin/pgrep", "-x", name])
-    if rc != 0:
+    if rc == 1:
         return True
-    run(["/usr/bin/osascript", "-e", 'quit application "%s"' % name])
-    for _ in range(15):
-        time.sleep(1)
-        rc, _ = run(["/usr/bin/pgrep", "-x", name])
-        if rc != 0:
-            return True
-    os.system("/usr/bin/pkill -x %s >/dev/null 2>&1" % name)
-    time.sleep(2)
-    rc, _ = run(["/usr/bin/pgrep", "-x", name])
-    return rc != 0
-
+    raise RuntimeError("Полностью закройте приложение через ⌘Q и повторите проверку. Процессы не завершались.")
 
 def launch_app(app):
     env = os.environ.copy()
@@ -654,7 +657,7 @@ def launch_app(app):
     subprocess.run(["/usr/bin/open", app], env=env)
     time.sleep(5)
     rc, _ = run(["/usr/bin/pgrep", "-x", "Antigravity"])
-    print("  Запуск", "✓ запущено" if rc == 0 else "✗ не запущено")
+    log.event("Запуск • " + ("процесс обнаружен" if rc == 0 else "процесс не обнаружен"))
 
 
 # --------------------------------------------------------------------------
@@ -674,11 +677,20 @@ def show_list():
 
 def show_check():
     rc_all = 0
-    m, _ = find_manager_bin()
+    m, app = find_manager_bin()
     if m:
+        log.summary(app, _ver(app_version(app)), m)
         st, label = manager_status(m)
         print("  2.0      : %-10s (%s)" % (ru(st), label))
-        rc_all |= 0 if st == "patched" else 1
+        log.event("Antigravity 2.0 • " + ru(st))
+        if st in ("unsupported","partial"):
+            log.event("Остановитесь и проверьте состояние исходной установки.")
+            rc_all = 2
+        if st == "unpatched":
+            log.event("Обнаружен исходный признак. Совместимость и доступ к модели не подтверждены.")
+    else:
+        log.event("Antigravity 2.0 • файл language_server не найден")
+        rc_all = 1
     i, _ = find_ide_main_js()
     if i:
         st, _ = ide_state(i)
@@ -695,8 +707,8 @@ def show_check():
         with open(v, "r", encoding="utf-8", errors="surrogateescape") as f:
             print("  VS Code  :", ru(vscode_state(f.read())))
     if not any([m, i, a, v]):
-        print("Компоненты Antigravity не найдены.")
-    return 0
+        log.event("Компоненты Antigravity не найдены.")
+    return rc_all
 
 
 def run_menu():
@@ -717,37 +729,47 @@ def run_menu():
         print("  8) Восстановить Antigravity 2.0")
         print("  9) Восстановить CLI (agy)")
         print(" 10) Восстановить расширение VS Code")
+        print(" 11) Показать журнал в Finder")
+        print(" 12) Проверить соединение с Google (по желанию)")
         print("  0) Выход")
+        log.location()
         try:
             c = input("\nВведите номер пункта  ").strip()
-        except (EOFError, KeyboardInterrupt):
+        except (EOFError, StopIteration, KeyboardInterrupt):
             return 0
         print()
+        if c=="0":
+            return 0
+        if c=="11":
+            log.reveal()
+            continue
+        options={"1":patch_ide,"2":patch_manager,"3":patch_agy,"4":patch_vscode,
+                 "6":show_check,"7":restore_ide,"8":restore_manager,"9":restore_agy,"10":restore_vscode,"12":log.connectivity}
+        if c not in options and c!="5":
+            print("Выберите пункт из списка.")
+            continue
         try:
-            if c == "0":
-                return 0
-            elif c == "1":
-                patch_ide()
-            elif c == "2":
-                patch_manager()
-            elif c == "3":
-                patch_agy()
-            elif c == "4":
-                patch_vscode()
-            elif c == "5":
-                patch_ide(); patch_manager(); patch_agy(); patch_vscode()
-            elif c == "6":
-                show_check()
-            elif c == "7":
-                restore_ide()
-            elif c == "8":
-                restore_manager()
-            elif c == "9":
-                restore_agy()
-            elif c == "10":
-                restore_vscode()
+            if c not in ("6","12"):
+                if input("Операция изменит файлы. Сохраните работу и резервную копию. Продолжить? [д/Н] ").strip().lower() not in ("да","д","y"):
+                    log.event("Пункт "+c+" отменён до изменения файлов.")
+                    continue
+            actions=["1","2","3","4"] if c=="5" else [c]
+            for key in actions:
+                log.event("Начат пункт "+key+" • "+getattr(options[key],'__name__','test'))
+                if key not in ("6","12") and (sys.platform!="darwin" or not shutil.which("codesign")):
+                    log.event("Действие остановлено до изменения файлов. Требуются macOS и codesign.")
+                    break
+                result=options[key]()
+                log.event("Пункт "+key+" завершён • код %s" % result if type(result) is int else "Пункт "+key+" завершён")
+                if result and c=="5":
+                    log.event("Обработка остановлена. Остальные компоненты пропущены.")
+                    break
         except Exception as e:
-            print("✗ Ошибка", e)
+            log.failure(e)
+            log.event("Пункт "+key+" прерван из-за ошибки.")
+        except KeyboardInterrupt:
+            log.event("Операция прервана пользователем. Проверьте состояние файлов.")
+            return 130
 
 
 def main():
@@ -796,4 +818,15 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    log.start()
+    try:
+        status = main()
+        if "--reveal" in sys.argv:
+            log.reveal()
+        log.event("Конец сеанса • код %d" % (status or 0))
+        sys.exit(status)
+    except Exception as e:
+        log.failure(e)
+        sys.exit(1)
+    finally:
+        log.location()

@@ -1,19 +1,17 @@
-# Antigravity Mac Patch 1.1.0 RU
+# Antigravity Mac Patch 1.1.0 RU.2
 
-Неофициальная русская локализация [версии 1.1.0](https://github.com/sklpxxc-lgtm/antigravity-mac-patch/releases/tag/v1.1.0). Переведены стартовое меню и основной режим. Резервный режим сохранён в оригинале. Логика патчера не изменена.
+[Скачать русскую версию RU.2 для macOS](https://github.com/klanva/antigravity-mac-ru/releases/download/v1.1.0-ru.2/Antigravity-Mac-1.1.0-RU.2.zip)
 
-[Скачать ZIP](https://github.com/klanva/antigravity-mac-ru/releases/download/v1.1.0-ru.1/Antigravity-Mac-1.1.0-RU.zip) · [Контрольная сумма SHA-256](https://github.com/klanva/antigravity-mac-ru/releases/download/v1.1.0-ru.1/SHA256SUMS.txt)
+Распакуйте архив в отдельную папку, откройте fix-antigravity.command и выберите **3 в первом меню**. Диагностика не меняет файлы приложения. Finder покажет журнал. Перед пересылкой проверьте его содержимое.
 
-Утилита меняет файлы и подпись приложения для снятия локальной проверки региона. Совместимость с Antigravity 2.42.0 на Apple Silicon не подтверждена. Проверка перевода выполнена на тестовых данных без запуска на Mac. Это стороннее ПО. Перед запуском изучите исходники и сохраните резервную копию. Не отключайте защиту macOS.
+В этой версии добавлены локальные журналы, проверка подписи и отдельная проверка подключения по запросу. Сеансы предыдущей версии восстановить нельзя. Резервный режим остался в оригинале.
 
-Распакуйте архив целиком. В папке есть ПАМЯТКА.txt и файл fix-antigravity.command. Для проверки состояния без применения патча выберите 1 в стартовом меню, затем 6 в основном меню.
+Это сторонняя программа. Другие пункты могут изменить файлы и подпись приложения. Не отключайте защиту macOS. Совместимость с Antigravity 2.42.0 на Apple Silicon не подтверждена. Тесты проводились на Windows с имитацией macOS.
 
-Исходный проект распространяется под GPL-3.0-or-later. Сведения об авторах и лицензиях содержатся в LICENSE, NOTICE и vendor/THIRD_PARTY_LICENSES.
 
+[Исходный проект](https://github.com/sklpxxc-lgtm/antigravity-mac-patch/releases/tag/v1.1.0) • GPL-3.0-or-later • См. NOTICE и LICENSE.
 
 ---
-
-## Оригинальная документация
 
 # Antigravity macOS 补丁工具（非官方） / Antigravity macOS Patch (Unofficial)
 
